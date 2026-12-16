@@ -1,2 +1,1 @@
-# Example
-An example greeter plugin
+Removes all other options besides '20 coins' when purchasing woad leaves
