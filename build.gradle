@@ -14,7 +14,7 @@ repositories {
 }
 
 def runeLiteVersion = 'latest.release'
-def pluginMainClass = 'top.lfod.woadleaf.WoadLeafPlugin'
+def pluginMainClass = 'top.lfod.woadleaf.WoadLeafPluginTest'
 
 dependencies {
 	compileOnly group: 'net.runelite', name:'client', version: runeLiteVersion
