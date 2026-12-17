@@ -91,7 +91,7 @@ public class WoadLeafPlugin extends Plugin {
 	}
 
 	protected void hideTextElems(DialogRule rule, Widget[] children, boolean hideHeader){
-		for(int i = hideHeader ? 1 : 0; i < children.length; ++i){
+		for(int i = hideHeader ? 0 : 1; i < children.length; ++i){
 			if(rule.shownIndices.contains(i)){ continue; }
 			//Hide other text options
 			if(children[i].getFontId() < 0){ continue; } //Skip non text elements
@@ -101,7 +101,7 @@ public class WoadLeafPlugin extends Plugin {
 	}
 
 	protected void hideTextElems(DialogRule rule, Widget[] children){
-		this.hideTextElems(rule, children, true);
+		this.hideTextElems(rule, children, false);
 	}
 
 	protected boolean processDiagRule(DialogRule rule, Widget widget){
@@ -120,14 +120,6 @@ public class WoadLeafPlugin extends Plugin {
 		
 		return true;
 	}
-
-	/*@Subscribe
-	public void onClientTick(ClientTick clientTick){
-		if(client.getGameState() != GameState.LOGGED_IN){ return; }
-		for(int i = 0; i < DIALOG_RULES.length; ++i){
-			if(this.processDiagRule(DIALOG_RULES[i])) { break; }
-		}
-	}*/
 
 	@Subscribe
 	public void onWidgetLoaded(WidgetLoaded widget){
