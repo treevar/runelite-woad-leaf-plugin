@@ -58,6 +58,7 @@ public class WoadLeafPlugin extends Plugin {
 		log.debug("Woad Leaf Plugin Stopped");
 	}
 
+	//get lis t of children text
 	@Nullable
 	public static ArrayList<String> getChildText(Widget[] widgets, boolean includeHidden){
 		if(widgets.length == 0){ return null; }
@@ -79,13 +80,14 @@ public class WoadLeafPlugin extends Plugin {
 		return getChildText(widgets, true);
 	}
 
+	//Reorder elems starting from bottom of widget
 	protected void reorderElems(DialogRule rule, Widget[] children){
 		int curYPos = START_Y_POS;
 		for(int i = rule.shownIndices.size() - 1; i >= 0; --i){
 			int curIdx = rule.shownIndices.get(i);
 			log.debug(LOG_TAG + " Moving child " + curIdx + " from " + children[curIdx].getOriginalY() + " to " + curYPos);
 			children[curIdx].setOriginalY(curYPos);
-			curYPos -= children[curIdx].getHeight();
+			curYPos -= children[curIdx].getHeight(); //FIX: Only works if all the children have the same height
 			children[curIdx].revalidate();
 		}
 	}
@@ -104,7 +106,7 @@ public class WoadLeafPlugin extends Plugin {
 		this.hideTextElems(rule, children, false);
 	}
 
-	protected boolean processDiagRule(DialogRule rule, Widget widget){
+	protected boolean processDialogRule(DialogRule rule, Widget widget){
 		if(widget == null){ return false; }
 
 		Widget[] children = widget.getChildren();
@@ -123,14 +125,15 @@ public class WoadLeafPlugin extends Plugin {
 
 	@Subscribe
 	public void onWidgetLoaded(WidgetLoaded widget){
-		if (widget.getGroupId() != InterfaceID.CHATMENU) { return; }
+		if(widget.getGroupId() != InterfaceID.CHATMENU){ return; }
 		
         Widget optionsContainer = client.getWidget(WOAD_WIDGET_ID);
 		if(optionsContainer == null){ return; }
 
+		//Invoke at tick end as the options are not currently added
 		this.clientThread.invokeAtTickEnd(() -> {
 			for(int i = 0; i < DIALOG_RULES.length; ++i){
-				if(this.processDiagRule(DIALOG_RULES[i], optionsContainer)) { break; }
+				if(this.processDialogRule(DIALOG_RULES[i], optionsContainer)) { break; }
 			}
 		});
 	}
