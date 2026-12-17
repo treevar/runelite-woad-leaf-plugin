@@ -106,13 +106,9 @@ public class WoadLeafPlugin extends Plugin {
 		this.hideTextElems(rule, children, false);
 	}
 
-	protected boolean processDialogRule(DialogRule rule, Widget widget){
-		if(widget == null){ return false; }
-
-		Widget[] children = widget.getChildren();
+	protected boolean processDialogRule(DialogRule rule, Widget[] children, List<String> childText){
 		if(children == null){ return false; }
 
-		List<String> childText = getChildText(children);
 		if(!rule.matchesChildText(childText)){ return false; }
 
 		log.debug(LOG_TAG + " Processing rule " + rule.hashCode());
@@ -132,8 +128,14 @@ public class WoadLeafPlugin extends Plugin {
 
 		//Invoke at tick end as the options are not currently added
 		this.clientThread.invokeAtTickEnd(() -> {
+			Widget[] children = optionsContainer.getChildren();
+			if(children == null){ return; }
+
+			List<String> childText = getChildText(children);
+			
 			for(int i = 0; i < DIALOG_RULES.length; ++i){
-				if(this.processDialogRule(DIALOG_RULES[i], optionsContainer)) { break; }
+				//Only process the first matched rule
+				if(this.processDialogRule(DIALOG_RULES[i], children, childText)) { break; }
 			}
 		});
 	}
