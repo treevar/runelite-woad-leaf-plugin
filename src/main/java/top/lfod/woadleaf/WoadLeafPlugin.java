@@ -12,11 +12,12 @@ import net.runelite.client.eventbus.Subscribe;
 
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
-import net.runelite.api.GameState;
-import net.runelite.api.events.ClientTick;
+import net.runelite.api.events.WidgetLoaded;
+import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
+import net.runelite.client.callback.ClientThread;
 
 @Slf4j
 @PluginDescriptor(
@@ -24,14 +25,14 @@ import net.runelite.client.plugins.PluginDescriptor;
 	description = "Only shows the '20 coins' option when buying woad leaves",
 	tags = "dialog, woad, woad-leaf"
 )
-public class WoadLeafPlugin extends Plugin
-{
-	public static final int WOAD_WIDGET_ID = 14352385;
+public class WoadLeafPlugin extends Plugin {
+	public static final int WOAD_WIDGET_ID = InterfaceID.Chatmenu.OPTIONS;
 	public static final int START_Y_POS = 92;
+	public static final String LOG_TAG = "[WoadLeaf]";
 	public static final DialogRule[] DIALOG_RULES = new DialogRule[]{
 		new DialogRule(
 			WOAD_WIDGET_ID, 
-			List.of("Yes please, I need woad leaves.", "Sorry, but I'm not interested."), 
+			List.of("Yes please, I need woad leaves."), 
 			List.of(1)
 		),
 		new DialogRule(
@@ -41,20 +42,19 @@ public class WoadLeafPlugin extends Plugin
 		)
 	};
 
-	private Widget lastProcessedWidget;
-
 	@Inject
 	private Client client;
 
+	@Inject
+	private ClientThread clientThread;
+
 	@Override
-	protected void startUp() throws Exception
-	{
+	protected void startUp() throws Exception{
 		log.debug("Woad Leaf Plugin Started");
 	}
 
 	@Override
-	protected void shutDown() throws Exception
-	{
+	protected void shutDown() throws Exception{
 		log.debug("Woad Leaf Plugin Stopped");
 	}
 
@@ -79,13 +79,33 @@ public class WoadLeafPlugin extends Plugin
 		return getChildText(widgets, true);
 	}
 
-	protected boolean processDiagRule(DialogRule rule){
-		Widget widget = client.getWidget(rule.widgetID);
-		if(widget == null){ 
-			this.lastProcessedWidget = null;
-			return false; 
+	protected void reorderElems(DialogRule rule, Widget[] children){
+		int curYPos = START_Y_POS;
+		for(int i = rule.shownIndices.size() - 1; i >= 0; --i){
+			int curIdx = rule.shownIndices.get(i);
+			log.debug(LOG_TAG + " Moving child " + curIdx + " from " + children[curIdx].getOriginalY() + " to " + curYPos);
+			children[curIdx].setOriginalY(curYPos);
+			curYPos -= children[curIdx].getHeight();
+			children[curIdx].revalidate();
 		}
-		if(widget == this.lastProcessedWidget){ return true; }
+	}
+
+	protected void hideTextElems(DialogRule rule, Widget[] children, boolean hideHeader){
+		for(int i = hideHeader ? 1 : 0; i < children.length; ++i){
+			if(rule.shownIndices.contains(i)){ continue; }
+			//Hide other text options
+			if(children[i].getFontId() < 0){ continue; } //Skip non text elements
+			children[i].setHidden(true);
+			children[i].setOnKeyListener((Object[]) null);
+		}
+	}
+
+	protected void hideTextElems(DialogRule rule, Widget[] children){
+		this.hideTextElems(rule, children, true);
+	}
+
+	protected boolean processDiagRule(DialogRule rule, Widget widget){
+		if(widget == null){ return false; }
 
 		Widget[] children = widget.getChildren();
 		if(children == null){ return false; }
@@ -93,33 +113,33 @@ public class WoadLeafPlugin extends Plugin
 		List<String> childText = getChildText(children);
 		if(!rule.matchesChildText(childText)){ return false; }
 
-		log.debug("Processing rule " + rule.hashCode());
+		log.debug(LOG_TAG + " Processing rule " + rule.hashCode());
 
-		for(int i = 0; i < children.length; ++i){
-			if(rule.shownIndicies.contains(i)){ continue; }
-			//Hide other options
-			children[i].setHidden(true);
-			children[i].setOnKeyListener((Object[]) null);
-		}
-
-		//Reorder shown elems
-		int curYPos = START_Y_POS;
-		for(int i = rule.shownIndicies.size() - 1; i >= 0; --i){
-			int curIdx = rule.shownIndicies.get(i);
-			log.debug("Moving child " + curIdx + " from " + children[curIdx].getOriginalY() + " to " + curYPos);
-			children[curIdx].setOriginalY(curYPos);
-			curYPos -= children[curIdx].getHeight();
-			children[curIdx].revalidate();
-		}
-		this.lastProcessedWidget = widget;
+		this.hideTextElems(rule, children);
+		this.reorderElems(rule, children);
+		
 		return true;
 	}
 
-	@Subscribe
+	/*@Subscribe
 	public void onClientTick(ClientTick clientTick){
 		if(client.getGameState() != GameState.LOGGED_IN){ return; }
 		for(int i = 0; i < DIALOG_RULES.length; ++i){
 			if(this.processDiagRule(DIALOG_RULES[i])) { break; }
 		}
+	}*/
+
+	@Subscribe
+	public void onWidgetLoaded(WidgetLoaded widget){
+		if (widget.getGroupId() != InterfaceID.CHATMENU) { return; }
+		
+        Widget optionsContainer = client.getWidget(WOAD_WIDGET_ID);
+		if(optionsContainer == null){ return; }
+
+		this.clientThread.invokeAtTickEnd(() -> {
+			for(int i = 0; i < DIALOG_RULES.length; ++i){
+				if(this.processDiagRule(DIALOG_RULES[i], optionsContainer)) { break; }
+			}
+		});
 	}
 }

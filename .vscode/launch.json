@@ -9,7 +9,7 @@
             "name": "WoadLeafPluginTest",
             "request": "launch",
             "mainClass": "top.lfod.woadleaf.WoadLeafPluginTest",
-            "projectName": "woadleaf-woad-leaf-plugin",
+            "projectName": "woadleaf-plugin",
             "args": "--developer-mode --debug",
             "vmArgs": "-ea"
         }
